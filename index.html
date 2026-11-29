@@ -172,7 +172,9 @@ function pShow(){const o=document.getElementById('pst');if(o)o.textContent=tr(pS
 async function pushOn(){if(!window.Notification||!('serviceWorker' in navigator)||!navigator.serviceWorker){pst={e:'unsup'};pShow();return}
 if(!gcfg.vapid){pst={e:'key'};pShow();return}
 try{const perm=await Notification.requestPermission();if(perm!='granted'){pst={e:'perm'};pShow();return}
-const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),5000))]),sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(gcfg.vapid.trim())});
+const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),5000))]);
+const existing=await reg.pushManager.getSubscription();if(existing){await existing.unsubscribe();delete gcfg.pushSubscription;gsave()}
+const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(gcfg.vapid.trim())});
 gcfg.pushSubscription=sub.toJSON?sub.toJSON():JSON.parse(JSON.stringify(sub));gsave();pst=null;pShow();gPush(true)}
 catch(x){pst=x&&x.message=='sw'?{e:'sw'}:{e:'err',m:(x&&x.message)||String(x)};pShow()}}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}gSched()}
