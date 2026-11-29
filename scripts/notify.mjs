@@ -9,7 +9,8 @@ const NIGHT_HOUR = 21;    // 9:30 PM
 const NIGHT_MIN = 30;
 const NUDGE_MIN = 30;     // Empujón +30 min
 
-webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY.trim(), VAPID_PRIVATE_KEY.trim());
+const cleanKey = (k) => k.replace(/[\s"']/g, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+webpush.setVapidDetails(APP_URL, cleanKey(VAPID_PUBLIC_KEY), cleanKey(VAPID_PRIVATE_KEY));
 
 async function fetchGist() {
   const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
