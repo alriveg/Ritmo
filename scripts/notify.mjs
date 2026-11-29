@@ -67,9 +67,9 @@ function getLocalParts(tz) {
   };
 }
 
-async function send(sub, title, body, tag) {
+async function send(sub, title, body, tag, url = './') {
   await webpush.sendNotification(sub, JSON.stringify({
-    title, body, tag, url: './', icon: './icon-192.png'
+    title, body, tag, url, icon: './icon-192.png'
   }));
   console.log('Enviada:', title, '-', body);
 }
