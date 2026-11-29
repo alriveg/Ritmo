@@ -157,7 +157,7 @@ function gsave(){try{localStorage.setItem('ritmo-gist-cfg',JSON.stringify(gcfg))
 function gSched(){if(!gcfg.id||!gcfg.token)return;clearTimeout(gT);gT=setTimeout(()=>gPush(false),2000)}
 function gData(){const k=dk(),d=new Date().getDay(),rs=S.routines.filter(r=>rdays(r).includes(d)),hs=S.habits.filter(h=>h.days.includes(d)),rd=r=>S.runs.some(q=>q.date==k&&(q.rid?q.rid==r.id:q.name==r.name)),T=TH[(S.set.accent||0)%TH.length],
 it=[...rs.map(r=>({name:r.name,done:rd(r),type:'routine',time:eff(r)||''})),...hs.map(h=>({name:h.name,done:done(h,k),type:'habit',time:h.time||''}))];
-return{updatedAt:new Date().toISOString(),accent:S.set.theme=='light'?T[2]:T[1],lang:S.lang,streak:gstat().cur,todayDate:k,completed:it.filter(x=>x.done).length,total:it.length,items:it.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).slice(0,6),isRestDay:!!S.restDays[k]}}
+return{updatedAt:new Date().toISOString(),accent:S.set.theme=='light'?T[2]:T[1],lang:S.lang,streak:gstat().cur,todayDate:k,completed:it.filter(x=>x.done).length,total:it.length,items:it.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).slice(0,6),isRestDay:!!S.restDays[k],timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(gcfg.pushSubscription?{pushSubscription:gcfg.pushSubscription}:{})}}
 const gStat=()=>{if((!gcfg.id||!gcfg.token)&&!gst)return'Sin configurar';if(gst){const m={cfg:'Completa Gist ID y Token',auth:'Token inválido o sin permiso (gist)',404:'Gist ID no encontrado',net:'Sin conexión o bloqueado por el navegador',http:'Error de GitHub ('+gst.c+')'};return m[gst.e]||'Error'}if(gcfg.last)return'Conectado · Última sync: '+new Date(gcfg.last).toLocaleTimeString(LC(),{hour:'numeric',minute:'2-digit'});return'Listo para sincronizar'};
 function gShow(){const o=document.getElementById('gst');if(o)o.textContent=tr(gStat())}
 async function gPush(manual){if(!gcfg.id||!gcfg.token){if(manual){gst={e:'cfg'};gShow()}return}
@@ -165,6 +165,16 @@ try{const r=await fetch('https://api.github.com/gists/'+encodeURIComponent(gcfg.
 if(r.ok){gcfg.last=new Date().toISOString();gsave();gst=null}else gst={e:r.status==404?404:(r.status==401||r.status==403)?'auth':'http',c:r.status}}
 catch(x){if(manual)gst={e:'net'};else return}
 gShow()}
+let pst=null;
+const urlB64=b=>{const r=atob((b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const pStat=()=>{if(pst){const m={unsup:'Este navegador no admite push. En iPhone, instala la app en la pantalla de inicio (iOS 16.4 o superior).',key:'Falta la VAPID Public Key',perm:'Permiso de notificaciones denegado',sw:'No se pudo registrar sw.js (¿está en el mismo servidor que index.html?)'};return pst.e=='err'?'No se pudo suscribir: '+pst.m:m[pst.e]||'Error'}return gcfg.pushSubscription&&window.Notification&&Notification.permission=='granted'?'Notificaciones activas':'No activadas'};
+function pShow(){const o=document.getElementById('pst');if(o)o.textContent=tr(pStat())}
+async function pushOn(){if(!window.Notification||!('serviceWorker' in navigator)||!navigator.serviceWorker){pst={e:'unsup'};pShow();return}
+if(!gcfg.vapid){pst={e:'key'};pShow();return}
+try{const perm=await Notification.requestPermission();if(perm!='granted'){pst={e:'perm'};pShow();return}
+const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),5000))]),sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(gcfg.vapid.trim())});
+gcfg.pushSubscription=sub.toJSON?sub.toJSON():JSON.parse(JSON.stringify(sub));gsave();pst=null;pShow();gPush(true)}
+catch(x){pst=x&&x.message=='sw'?{e:'sw'}:{e:'err',m:(x&&x.message)||String(x)};pShow()}}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}gSched()}
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),p2=n=>String(n).padStart(2,'0');
@@ -214,7 +224,7 @@ const slcard=()=>S.sleep.skip||(S.sleep.wake&&S.sleep.bed)?'':`<div class="c"><b
 setInterval(()=>{if(!S.sleep.auto||run)return;const n=new Date(),hm=p2(n.getHours())+':'+p2(n.getMinutes()),k=dk(),r=S.routines.find(r=>r.steps.length&&rdays(r).includes(n.getDay())&&eff(r)===hm&&!S.fired[r.id+k]);if(!r)return;S.fired={[r.id+k]:1,...Object.fromEntries(Object.entries(S.fired).filter(([a])=>a.endsWith(k)))};startRun(r.id);beep(1);ntf('Empezó tu rutina',r.name+' · '+r.steps.reduce((a,x)=>a+x.min,0)+' min');save();render()},10000);
 /* acciones */
 const A={
-ptb(i){ptab=i},ipk(i){pkr=i;pq=''},pcl(){pkr=null},pch(i){setIcon(i)},pcu(){const v=document.getElementById('pce').value.trim();if(!v)return;setIcon((window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(v)].map(x=>x.segment):[...v])[0])},slsave(){S.sleep.wake=document.getElementById('sw').value;S.sleep.bed=document.getElementById('sb').value;S.sleep.skip=true},slskip(){S.sleep.skip=true},auto(){S.sleep.auto=!S.sleep.auto},async gsync(){await gPush(true)},lang(i){S.lang=i=='en'?'en':'es';setDN()},
+ptb(i){ptab=i},ipk(i){pkr=i;pq=''},pcl(){pkr=null},pch(i){setIcon(i)},pcu(){const v=document.getElementById('pce').value.trim();if(!v)return;setIcon((window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(v)].map(x=>x.segment):[...v])[0])},slsave(){S.sleep.wake=document.getElementById('sw').value;S.sleep.bed=document.getElementById('sb').value;S.sleep.skip=true},slskip(){S.sleep.skip=true},auto(){S.sleep.auto=!S.sleep.auto},pushon(){return pushOn()},async gsync(){await gPush(true)},lang(i){S.lang=i=='en'?'en':'es';setDN()},
 async icsed(){const r=ed;if(!r||r.t!='r'||!eff(r))return;await giveIcs((r.name||'rutina').replace(/[^\w-]+/g,'_')+'.ics',icsOf({...r,id:r.id||'tmp'+Date.now(),steps:r.steps.filter(q=>(q.name||'').trim())}))},en(i){run.en=i},cksave(){if(!run||!run.en)return;S.checkins.push({date:dk(),routineId:run.r.id,routineName:run.r.name,energy:run.en,note:(run.note||'').trim()});run=null;wlOff()},rest(){if(S.restDays[sel])delete S.restDays[sel];else S.restDays[sel]=1},hd(i){hsel=i},
 dv(i){sheet={t:'r',it:ALLD.find(x=>x.id==i)}},sc(){sheet=sheet&&sheet.back?sheet.back:null},ps(i){const b=sheet,x=b.it.steps[+i];sheet={t:'k',task:['',x.name,x.min,x.icon],tip:x.tip,back:b,si:+i}},fav(i){S.favs=S.favs.includes(i)?S.favs.filter(x=>x!=i):[...S.favs,i]},dtop(i){dtop=+i},rf(){ro++},dall(){allp=!allp},pp(i){pop=i},tkp(i){tkc=i},qz(i){if(!S.quiz[dk()])S.quiz[dk()]=i},tk(i){sheet={t:'k',task:TKL[+i]}},
 addr(i){const it=ALLD.find(x=>x.id==i);S.routines.push({id:uid(),name:it.name,icon:it.icon,color:it.color,moment:it.mo||'s',time:'',days:[...ALL],steps:it.steps.map(x=>({...x}))});sheet=null;note='«'+it.name+'» se añadió a tus rutinas.'},
@@ -599,6 +609,13 @@ Ocio y creatividad|Leisure and creativity
 Mascotas, social y finanzas|Pets, social and finances
 Lograda|Unlocked
 Mañana, noche|Morning, night
+Activar notificaciones|Enable notifications
+Notificaciones activas|Notifications active
+No activadas|Not enabled
+Falta la VAPID Public Key|VAPID Public Key is missing
+Permiso de notificaciones denegado|Notification permission denied
+Este navegador no admite push. En iPhone, instala la app en la pantalla de inicio (iOS 16.4 o superior).|This browser doesn't support push. On iPhone, install the app to the Home Screen (iOS 16.4 or later).
+No se pudo registrar sw.js (¿está en el mismo servidor que index.html?)|Couldn't register sw.js (is it on the same server as index.html?)
 Widget iPhone (GitHub Gist)|iPhone widget (GitHub Gist)
 Sincronizar ahora|Sync now
 Sin configurar|Not configured
@@ -607,7 +624,7 @@ Token inválido o sin permiso (gist)|Invalid token or missing gist permission
 Gist ID no encontrado|Gist ID not found
 Sin conexión o bloqueado por el navegador|Offline or blocked by the browser
 Listo para sincronizar|Ready to sync
-Solo se envía el resumen de hoy (no tu respaldo completo). El token se guarda aparte y no se exporta.|Only today's summary is sent (not your full backup). The token is stored separately and is never exported.`.split('\n').reduce((o,l)=>{const i=l.indexOf('|');if(i>0)o[l.slice(0,i)]=l.slice(i+1);return o},{});
+Se envía el resumen de hoy y, si activas las notificaciones, tu suscripción push. Nunca tu respaldo completo. El token y la clave se guardan aparte y no se exportan.|Today's summary is sent and, if you enable notifications, your push subscription. Never your full backup. The token and key are stored separately and never exported.`.split('\n').reduce((o,l)=>{const i=l.indexOf('|');if(i>0)o[l.slice(0,i)]=l.slice(i+1);return o},{});
 const TP=[[/(\d+) días? de racha/g,(m,n)=>n+(n==1?'-day streak':'-day streak')],
 [/(\d+) (?:días seguidos|día seguido)/g,(m,n)=>n+(n==1?' day in a row':' days in a row')],
 [/Récord: (\d+)\. Un día cuenta si completas una rutina o todos tus hábitos programados\./,'Best: $1. A day counts if you complete a routine or all your scheduled habits.'],
@@ -631,7 +648,7 @@ const TP=[[/(\d+) días? de racha/g,(m,n)=>n+(n==1?'-day streak':'-day streak')]
 [/^Hábito: /,'Habit: '],[/^Sigue: /,'Next: '],[/ completada$/,' completed'],
 [/«(.*)» se añadió a tus rutinas\./,'«$1» was added to your routines.'],[/«(.*)» se añadió como hábito\./,'«$1» was added as a habit.'],[/«(.*)» se añadió a «(.*)»\./,'«$1» was added to «$2».'],
 [/Paso en «(.*)»/,'Step in «$1»'],[/¿Dónde la añado\?/,'Where should I add it?'],[/Basada en información pública; duraciones orientativas\./,'Based on public information; durations are approximate.'],
-[/^Favoritas \((\d+)\)$/,'Favorites ($1)'],[/Cambiar ícono$/,'Change icon'],[/^Todos los días/,'Every day'],[/^Conectado · Última sync: (.+)$/,'Connected · Last sync: $1'],[/^Error de GitHub \((\d+)\)$/,'GitHub error ($1)'],[/^Duración total:/,'Total duration:']];
+[/^Favoritas \((\d+)\)$/,'Favorites ($1)'],[/Cambiar ícono$/,'Change icon'],[/^Todos los días/,'Every day'],[/^No se pudo suscribir: (.*)$/,"Couldn't subscribe: $1"],[/^Conectado · Última sync: (.+)$/,'Connected · Last sync: $1'],[/^Error de GitHub \((\d+)\)$/,'GitHub error ($1)'],[/^Duración total:/,'Total duration:']];
 function tr(s){if(S.lang!='en'||typeof s!='string')return s;const k=s.trim();if(!k)return s;if(TX[k]!==undefined)return s.replace(k,()=>TX[k]);let o=s;for(const[p,r]of TP)o=o.replace(p,r);return o}
 function setDN(){DN.splice(0,7,...(S.lang=='en'?['S','M','T','W','T','F','S']:['D','L','M','X','J','V','S']));try{document.documentElement.lang=S.lang}catch(x){}}
 function trDOM(root){if(S.lang!='en'||!root||!document.createTreeWalker)return;const U=new Set([...S.routines.flatMap(r=>[r.name,...r.steps.map(x=>x.name)]),...S.habits.map(h=>h.name),...S.checkins.map(c=>c.routineName)]),w=document.createTreeWalker(root,4),L=[];let n;while(n=w.nextNode())L.push(n);
@@ -708,7 +725,7 @@ return head('Ajustes')+
 `<p class="cat">Apariencia</p><div class="c grp">${rw('Idioma / Language','',`<div class="seg" data-sg="lang" style="--n:2;--i:${S.lang=='en'?1:0};width:112px"><button class="${S.lang!='en'?'on':''}" data-a="lang" data-i="es">ES</button><button class="${S.lang=='en'?'on':''}" data-a="lang" data-i="en">EN</button></div>`)}${rw('Tema','',`<button class="b" data-a="theme">${I(S.set.theme=='dark'?'sun':'moon',16)} ${S.set.theme=='dark'?'Claro':'Oscuro'}</button>`)}${rw('Color de acento','Ahora: <span style="color:var(--ac);font-weight:600">'+T+'</span>','<button class="b" data-a="acn">Probar otro</button>')}${rw('Cambiar color al abrir','Uno distinto cada vez que abres la app',swt(S.set.rotate,'acr'))}</div>`+
 `<p class="cat">Sueño y rutinas automáticas</p><div class="c grp"><div class="rw"><div class="tg2"><label>Me despierto<input type="time" data-sl="wake" value="${e(S.sleep.wake)}"></label><label>Me duermo<input type="time" data-sl="bed" value="${e(S.sleep.bed)}"></label></div></div>${rw('Iniciar rutinas automáticamente','Solo funciona con la app abierta',swt(S.sleep.auto,'auto'))}</div>`+
 `<p class="cat">Avisos</p><div class="c grp">${rw('Notificaciones','Estado: '+np+'. Recordatorios y fin de temporizador con la ventana minimizada.','<button class="b" data-a="notif">Activar</button>')}</div>`+
-`<p class="cat">Widget iPhone (GitHub Gist)</p><div class="c grp"><div class="rw" style="display:block"><input data-g="id" placeholder="Gist ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${e(gcfg.id||'')}"><input data-g="token" type="password" placeholder="GitHub Token" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px" value="${e(gcfg.token||'')}"><p class="mu" style="margin-top:8px">Solo se envía el resumen de hoy (no tu respaldo completo). El token se guarda aparte y no se exporta.</p></div><div class="rw" style="display:block"><button class="b p" data-a="gsync" style="width:100%;justify-content:center">Sincronizar ahora</button><p class="mu" id="gst" style="margin-top:8px">${e(gStat())}</p></div></div>`+
+`<p class="cat">Widget iPhone (GitHub Gist)</p><div class="c grp"><div class="rw" style="display:block"><input data-g="id" placeholder="Gist ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${e(gcfg.id||'')}"><input data-g="token" type="password" placeholder="GitHub Token" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px" value="${e(gcfg.token||'')}"><input data-g="vapid" placeholder="VAPID Public Key" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px" value="${e(gcfg.vapid||'')}"><p class="mu" style="margin-top:8px">Se envía el resumen de hoy y, si activas las notificaciones, tu suscripción push. Nunca tu respaldo completo. El token y la clave se guardan aparte y no se exportan.</p></div><div class="rw" style="display:block"><button class="b p" data-a="gsync" style="width:100%;justify-content:center">Sincronizar ahora</button><p class="mu" id="gst" style="margin-top:8px">${e(gStat())}</p></div><div class="rw" style="display:block"><button class="b" data-a="pushon" style="width:100%;justify-content:center">Activar notificaciones</button><p class="mu" id="pst" style="margin-top:8px">${e(pStat())}</p></div></div>`+
 `<p class="cat">Calendario y Recordatorios</p><div class="c grp">${rw('Exportar todo al Calendario (.ics)','Al abrirlo en iPhone, tus rutinas y hábitos con hora se añaden a Apple Calendar con notificaciones nativas, aunque Ritmo esté cerrada.',`<button class="b p" data-a="icsall" title="Exportar">${I('calplus',16)}</button>`)}${rw('Copiar para Recordatorios','Lista de hábitos con hora','<button class="b" data-a="cprem">Copiar</button>')}</div>`+
 `<p class="cat">Copia de seguridad</p><div class="c grp">${rw('Exportar JSON','Descarga una copia de tus datos','<button class="b" data-a="exp">Exportar</button>')}${rw('Importar JSON','Desde un archivo',`<button class="b" data-a="imp">Importar</button><input id="fi" type="file" accept=".json,application/json" hidden>`)}<div class="rw" style="display:block"><textarea id="ij" placeholder="…o pega aquí el contenido de una copia"></textarea><button class="b" data-a="doimp" style="margin-top:8px">Importar pegado</button></div></div>`+
 `<p class="cat">Datos</p><div class="c grp">${rw('Borrar todos los datos','No se puede deshacer',`<button class="b dn" data-a="reset">${cf=='r'?'Confirmar borrado':'Borrar'}</button>`)}</div>`}
@@ -721,6 +738,7 @@ const ic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org
 const mf={name:'Ritmo',short_name:'Ritmo',display:'standalone',start_url:location.href.split('#')[0],background_color:'#14161a',theme_color:'#14161a',icons:[{src:ic,sizes:'any',type:'image/svg+xml'}]};
 [['manifest','data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf))],['icon',ic]].forEach(([r,h])=>{const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)});
 setDN();if(S.set.rotate)nextAc();render();gSched();
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(x){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S.set.rotate&&!(run&&!run.done)){nextAc();applyAc();render()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&run&&!run.done&&!run.paused)wlOn()});
 let sw=null,dg=null;
