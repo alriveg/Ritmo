@@ -151,8 +151,21 @@ ICO=['🌅','🌙','💧','📖','🏃','🧘','🦷','🛏️','☕','✍️','
 DEF={routines:[],habits:[],checks:{},runs:[],saved:{},savers:5,set:{theme:'dark',mute:false,rotate:true,accent:0}};
 let S=load(),view='today',ed=null,run=null,range=7,cf='',note='',exp='',sel='',col={},fab=false,pkr=null,pq='',hv='cards',lmo=0,lbc=1,popId=null,sheet=null,ro=0,allp=false,dtop=0,pop='Mañana',tkc='Mañana',ptab='sv',hsel='',segI={};
 function load(){try{const d=JSON.parse(localStorage.getItem(K));if(d&&Array.isArray(d.habits))return norm(d)}catch(e){}return norm({})}
-function norm(d){const o={...DEF,...d};o.set={...DEF.set,...(d.set||{})};['routines','habits','runs'].forEach(k=>{o[k]=Array.isArray(d[k])?d[k]:[]});o.checks=d.checks&&typeof d.checks=='object'?d.checks:{};o.saved=d.saved&&typeof d.saved=='object'?d.saved:{};o.savers=Number.isFinite(d.savers)?d.savers:5;o.sleep={wake:'',bed:'',auto:true,skip:false,...(d.sleep||{})};o.fired=d.fired&&typeof d.fired=='object'?d.fired:{};o.restDays=Array.isArray(d.restDays)?Object.fromEntries(d.restDays.map(k=>[k,1])):(d.restDays&&typeof d.restDays=='object'?d.restDays:{});o.checkins=Array.isArray(d.checkins)?d.checkins:[];o.cel=typeof d.cel=='string'?d.cel:'';o.favs=Array.isArray(d.favs)?d.favs:[];o.quiz=d.quiz&&typeof d.quiz=='object'?d.quiz:{};return o}
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function norm(d){const o={...DEF,...d};o.set={...DEF.set,...(d.set||{})};['routines','habits','runs'].forEach(k=>{o[k]=Array.isArray(d[k])?d[k]:[]});o.checks=d.checks&&typeof d.checks=='object'?d.checks:{};o.saved=d.saved&&typeof d.saved=='object'?d.saved:{};o.savers=Number.isFinite(d.savers)?d.savers:5;o.sleep={wake:'',bed:'',auto:true,skip:false,...(d.sleep||{})};o.fired=d.fired&&typeof d.fired=='object'?d.fired:{};o.restDays=Array.isArray(d.restDays)?Object.fromEntries(d.restDays.map(k=>[k,1])):(d.restDays&&typeof d.restDays=='object'?d.restDays:{});o.lang=d.lang=='en'?'en':'es';o.checkins=Array.isArray(d.checkins)?d.checkins:[];o.cel=typeof d.cel=='string'?d.cel:'';o.favs=Array.isArray(d.favs)?d.favs:[];o.quiz=d.quiz&&typeof d.quiz=='object'?d.quiz:{};return o}
+let gcfg=(()=>{try{return JSON.parse(localStorage.getItem('ritmo-gist-cfg'))||{}}catch(e){return{}}})(),gT=null,gst=null;
+function gsave(){try{localStorage.setItem('ritmo-gist-cfg',JSON.stringify(gcfg))}catch(e){}}
+function gSched(){if(!gcfg.id||!gcfg.token)return;clearTimeout(gT);gT=setTimeout(()=>gPush(false),2000)}
+function gData(){const k=dk(),d=new Date().getDay(),rs=S.routines.filter(r=>rdays(r).includes(d)),hs=S.habits.filter(h=>h.days.includes(d)),rd=r=>S.runs.some(q=>q.date==k&&(q.rid?q.rid==r.id:q.name==r.name)),T=TH[(S.set.accent||0)%TH.length],
+it=[...rs.map(r=>({name:r.name,done:rd(r),type:'routine',time:eff(r)||''})),...hs.map(h=>({name:h.name,done:done(h,k),type:'habit',time:h.time||''}))];
+return{updatedAt:new Date().toISOString(),accent:S.set.theme=='light'?T[2]:T[1],lang:S.lang,streak:gstat().cur,todayDate:k,completed:it.filter(x=>x.done).length,total:it.length,items:it.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).slice(0,6),isRestDay:!!S.restDays[k]}}
+const gStat=()=>{if((!gcfg.id||!gcfg.token)&&!gst)return'Sin configurar';if(gst){const m={cfg:'Completa Gist ID y Token',auth:'Token inválido o sin permiso (gist)',404:'Gist ID no encontrado',net:'Sin conexión o bloqueado por el navegador',http:'Error de GitHub ('+gst.c+')'};return m[gst.e]||'Error'}if(gcfg.last)return'Conectado · Última sync: '+new Date(gcfg.last).toLocaleTimeString(LC(),{hour:'numeric',minute:'2-digit'});return'Listo para sincronizar'};
+function gShow(){const o=document.getElementById('gst');if(o)o.textContent=tr(gStat())}
+async function gPush(manual){if(!gcfg.id||!gcfg.token){if(manual){gst={e:'cfg'};gShow()}return}
+try{const r=await fetch('https://api.github.com/gists/'+encodeURIComponent(gcfg.id),{method:'PATCH',headers:{'Authorization':'Bearer '+gcfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({files:{'ritmo-data.json':{content:JSON.stringify(gData(),null,2)}}})});
+if(r.ok){gcfg.last=new Date().toISOString();gsave();gst=null}else gst={e:r.status==404?404:(r.status==401||r.status==403)?'auth':'http',c:r.status}}
+catch(x){if(manual)gst={e:'net'};else return}
+gShow()}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}gSched()}
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),p2=n=>String(n).padStart(2,'0');
 const ad=n=>{const d=new Date();d.setDate(d.getDate()+n);return d},dk=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -171,7 +184,7 @@ async function wlOn(){try{if(!navigator.wakeLock||WL)return;const l=await naviga
 function wlOff(){try{if(WL)WL.release()}catch(x){}WL=null}
 function celebrate(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('canvas'),W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d'),col=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#34d3a0',ps=[...Array(48)].map(()=>({x:W/2+(Math.random()-.5)*W*.5,y:H*.55,vx:(Math.random()-.5)*5,vy:-4-Math.random()*6,r:2+Math.random()*3}));c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';document.body.append(c);const t0=performance.now();(function f(t){const k=(t-t0)/1500;x.clearRect(0,0,W,H);x.fillStyle=col;ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;x.globalAlpha=Math.max(0,1-k);x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});if(k<1)requestAnimationFrame(f);else c.remove()})(t0)}
 function chkCel(){const k=dk();if(view!='today'||run||S.cel==k||sel!=k)return;const d=new Date().getDay(),rs=S.routines.filter(r=>rdays(r).includes(d)),hs=S.habits.filter(h=>h.days.includes(d));if(!rs.length&&!hs.length)return;if(hs.every(h=>done(h,k))&&rs.every(r=>S.runs.some(q=>q.date==k&&(q.rid?q.rid==r.id:q.name==r.name)))){S.cel=k;save();setTimeout(()=>{try{celebrate()}catch(x){}},250)}}
-function ntf(t,b){if(window.Notification&&Notification.permission==='granted')try{new Notification(t,{body:b})}catch(x){}}
+function ntf(t,b){if(window.Notification&&Notification.permission==='granted')try{new Notification(tr(t),{body:tr(b)})}catch(x){}}
 /* temporizador */
 const el=()=>run.acc+(run.paused?0:Date.now()-run.t0),rem=()=>(run.r.steps[run.i].min*60000+run.extra-el())/1000;
 function startRun(id){const r=S.routines.find(x=>x.id==id);if(!r||!r.steps.length)return;try{AC=AC||new AudioContext()}catch(x){}run={r,i:0,acc:0,t0:Date.now(),extra:0,paused:false,log:[]};wlOn()}
@@ -201,7 +214,7 @@ const slcard=()=>S.sleep.skip||(S.sleep.wake&&S.sleep.bed)?'':`<div class="c"><b
 setInterval(()=>{if(!S.sleep.auto||run)return;const n=new Date(),hm=p2(n.getHours())+':'+p2(n.getMinutes()),k=dk(),r=S.routines.find(r=>r.steps.length&&rdays(r).includes(n.getDay())&&eff(r)===hm&&!S.fired[r.id+k]);if(!r)return;S.fired={[r.id+k]:1,...Object.fromEntries(Object.entries(S.fired).filter(([a])=>a.endsWith(k)))};startRun(r.id);beep(1);ntf('Empezó tu rutina',r.name+' · '+r.steps.reduce((a,x)=>a+x.min,0)+' min');save();render()},10000);
 /* acciones */
 const A={
-ptb(i){ptab=i},ipk(i){pkr=i;pq=''},pcl(){pkr=null},pch(i){setIcon(i)},pcu(){const v=document.getElementById('pce').value.trim();if(!v)return;setIcon((window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(v)].map(x=>x.segment):[...v])[0])},slsave(){S.sleep.wake=document.getElementById('sw').value;S.sleep.bed=document.getElementById('sb').value;S.sleep.skip=true},slskip(){S.sleep.skip=true},auto(){S.sleep.auto=!S.sleep.auto},
+ptb(i){ptab=i},ipk(i){pkr=i;pq=''},pcl(){pkr=null},pch(i){setIcon(i)},pcu(){const v=document.getElementById('pce').value.trim();if(!v)return;setIcon((window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(v)].map(x=>x.segment):[...v])[0])},slsave(){S.sleep.wake=document.getElementById('sw').value;S.sleep.bed=document.getElementById('sb').value;S.sleep.skip=true},slskip(){S.sleep.skip=true},auto(){S.sleep.auto=!S.sleep.auto},async gsync(){await gPush(true)},lang(i){S.lang=i=='en'?'en':'es';setDN()},
 async icsed(){const r=ed;if(!r||r.t!='r'||!eff(r))return;await giveIcs((r.name||'rutina').replace(/[^\w-]+/g,'_')+'.ics',icsOf({...r,id:r.id||'tmp'+Date.now(),steps:r.steps.filter(q=>(q.name||'').trim())}))},en(i){run.en=i},cksave(){if(!run||!run.en)return;S.checkins.push({date:dk(),routineId:run.r.id,routineName:run.r.name,energy:run.en,note:(run.note||'').trim()});run=null;wlOff()},rest(){if(S.restDays[sel])delete S.restDays[sel];else S.restDays[sel]=1},hd(i){hsel=i},
 dv(i){sheet={t:'r',it:ALLD.find(x=>x.id==i)}},sc(){sheet=sheet&&sheet.back?sheet.back:null},ps(i){const b=sheet,x=b.it.steps[+i];sheet={t:'k',task:['',x.name,x.min,x.icon],tip:x.tip,back:b,si:+i}},fav(i){S.favs=S.favs.includes(i)?S.favs.filter(x=>x!=i):[...S.favs,i]},dtop(i){dtop=+i},rf(){ro++},dall(){allp=!allp},pp(i){pop=i},tkp(i){tkc=i},qz(i){if(!S.quiz[dk()])S.quiz[dk()]=i},tk(i){sheet={t:'k',task:TKL[+i]}},
 addr(i){const it=ALLD.find(x=>x.id==i);S.routines.push({id:uid(),name:it.name,icon:it.icon,color:it.color,moment:it.mo||'s',time:'',days:[...ALL],steps:it.steps.map(x=>({...x}))});sheet=null;note='«'+it.name+'» se añadió a tus rutinas.'},
@@ -235,7 +248,7 @@ doimp(){const j=document.getElementById('ij').value;applyImp(j)},
 reset(i,t,p){if(p!='r'){cf='r';return}S=norm({});note='Datos borrados.'}};
 function applyImp(j){try{const d=JSON.parse(j);if(!d||!Array.isArray(d.habits)||!Array.isArray(d.routines))throw 0;S=norm(d);save();note='Copia importada correctamente.'}catch(x){note='El archivo no es una copia válida de Ritmo.'}render()}
 document.addEventListener('click',ev=>{if(ev.target.classList&&ev.target.classList.contains('md')){pkr=null;sheet=null;render();return}const t=ev.target.closest('[data-a]');if(!t)return;const p=cf;cf='';const r=A[t.dataset.a](t.dataset.i,t,p);if(r&&r.then)return;save();render()});
-document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(t.id=='ckn'){if(run)run.note=t.value;return}if(t.id=='psq'){pq=t.value;document.getElementById('pg').innerHTML=pgrid();return}if(t.dataset.sl){S.sleep[t.dataset.sl]=t.value;save();return}if(!k||!ed)return;const s=t.dataset.s;if(s!=null){const st=ed.steps[s];if(k=='sn')st.name=t.value;else if(k=='sm')st.min=Math.max(1,Math.min(240,+t.value||1));else st.icon=t.value}else ed[k]=t.value;const o=document.getElementById('tot');if(o&&ed.t=='r')o.innerHTML='<b>'+totTxt()+'</b>'});
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(t.dataset.g){gcfg[t.dataset.g]=t.value.trim();gst=null;gsave();gSched();return}if(t.id=='ckn'){if(run)run.note=t.value;return}if(t.id=='psq'){pq=t.value;document.getElementById('pg').innerHTML=pgrid();return}if(t.dataset.sl){S.sleep[t.dataset.sl]=t.value;save();return}if(!k||!ed)return;const s=t.dataset.s;if(s!=null){const st=ed.steps[s];if(k=='sn')st.name=t.value;else if(k=='sm')st.min=Math.max(1,Math.min(240,+t.value||1));else st.icon=t.value}else ed[k]=t.value;const o=document.getElementById('tot');if(o&&ed.t=='r')o.innerHTML='<b>'+totTxt()+'</b>'});
 document.addEventListener('change',ev=>{if(ev.target.id=='fi'&&ev.target.files[0]){const f=new FileReader();f.onload=()=>applyImp(f.result);f.readAsText(ev.target.files[0]);ev.target.value=''}});
 /* vistas */
 const ib=x=>`<div class="ib" style="--c:${x.color}">${ri(x.icon)}</div>`;
@@ -351,6 +364,279 @@ plant:['planta regar brote crecer','M7 20h10|M10 20c5.500-2.500.8-6.400 3-10|M9.
 music:['musica cancion tocar escuchar','M9 18V6l11-2v12|M9 18a2.5 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z|M20 16a2.5 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z']}};
 Object.values(SVC).forEach(o=>Object.entries(o).forEach(([k,v])=>P['svg:'+k]=v[1]));
 const ri=(c,z=22)=>typeof c=='string'&&c.startsWith('svg:')&&P[c]?I(c,z):e(c);
+const LC=()=>S.lang=='en'?'en-US':'es-ES';
+const TX=`Hoy|Today
+Rutinas|Routines
+Hábitos|Habits
+Progreso|Progress
+Ajustes|Settings
+Buenos días|Good morning
+Buenas tardes|Good afternoon
+Buenas noches|Good evening
+Mañana|Morning
+Día|Day
+Noche|Evening
+Sin horario|Anytime
+Días|Days
+Descanso|Rest
+Día de descanso · Tus rachas están protegidas|Rest day · Your streaks are protected
+Todo completado por hoy.|All done for today.
+Tiempo estimado pendiente:|Estimated time left:
+Sin rutinas este día.|No routines this day.
+Sin hábitos este día.|No habits this day.
+Aún no tienes hábitos|You don't have any habits yet
+Crear hábito|Create habit
+Crear rutina|Create routine
+Crea tu primera rutina|Create your first routine
+Organiza tus mañanas o noches paso a paso|Organize your mornings or evenings step by step
+Crea tu primer hábito|Create your first habit
+Construye constancia un día a la vez|Build consistency one day at a time
+Explorar en Descubrir|Explore Discover
+Pasos con cuenta regresiva|Step-by-step countdown
+Rachas y cumplimiento|Streaks and completion
+Tarjetas|Cards
+Libreta|Logbook
+Racha|Streak
+Récord|Best
+Todos los días|Every day
+Editar|Edit
+Editar rutina|Edit routine
+Nueva rutina|New routine
+Editar hábito|Edit habit
+Nuevo hábito|New habit
+Momento del día|Time of day
+Hora (opcional)|Time (optional)
+Pasos|Steps
+Duración de cada paso en minutos.|Duration of each step in minutes.
++ Añadir paso|+ Add step
+Guardar|Save
+Cancelar|Cancel
+Eliminar|Delete
+Confirmar eliminar|Confirm delete
+Añadir al calendario|Add to calendar
+Recordatorio (opcional)|Reminder (optional)
+¿Cuánto tiempo te toma? (minutos, opcional)|How long does it take? (minutes, optional)
+Escribe un nombre.|Enter a name.
+Añade al menos un paso con nombre.|Add at least one named step.
+Elige al menos un día.|Pick at least one day.
+Pausar|Pause
+Reanudar|Resume
+Listo|Done
+Saltar|Skip
+Restante|Remaining
+En pausa|Paused
+Salir de la rutina|Leave routine
+Confirmar: salir sin guardar|Confirm: leave without saving
+Último paso|Last step
+(saltado)|(skipped)
+¿Cómo terminaste de energía?|How did you finish, energy-wise?
+Baja|Low
+Normal|Normal
+Alta|High
+Omitir|Skip
+Semana|Week
+Mes|Month
+Consistencia|Consistency
+Últimas 17 semanas · lunes a domingo|Last 17 weeks · Monday to Sunday
+Menos|Less
+Más|More
+Últimos 7 días|Last 7 days
+Últimos 30 días|Last 30 days
+Cumplimiento diario (%)|Daily completion (%)
+Minutos en rutinas por día|Routine minutes per day
+Tiempo en rutinas|Time in routines
+Planeado / real (min)|Planned / actual (min)
+Aquí aparecerán tus gráficas cuando marques hábitos o completes rutinas.|Your charts will appear here once you check habits or complete routines.
+Energía tras tus rutinas|Energy after your routines
+Te dejan con energía alta|Leave you with high energy
+Últimos check-ins|Latest check-ins
+Aquí verás cómo terminas de energía después de cada rutina.|You'll see how you finish, energy-wise, after each routine here.
+Ayer se rompió tu racha. Usa un protector para salvarla.|Your streak broke yesterday. Use a saver to rescue it.
+Se activa si ayer se rompió tu racha.|Available if your streak broke yesterday.
+Usar protector|Use saver
+Tiempo total en rutinas|Total time in routines
+Días totales completados|Total days completed
+Insignias|Badges
+Lograda|Unlocked
+Superaste todos los hitos|You passed every milestone
+Apariencia|Appearance
+Tema|Theme
+Claro|Light
+Oscuro|Dark
+Color de acento|Accent color
+Ahora:|Now:
+Probar otro|Try another
+Cambiar color al abrir|Change color on open
+Uno distinto cada vez que abres la app|A different one each time you open the app
+Sueño y rutinas automáticas|Sleep and automatic routines
+Me despierto|I wake up
+Me duermo|I go to sleep
+Iniciar rutinas automáticamente|Start routines automatically
+Solo funciona con la app abierta|Only works while the app is open
+Avisos|Alerts
+Notificaciones|Notifications
+Activar|Enable
+Calendario y Recordatorios|Calendar and Reminders
+Exportar todo al Calendario (.ics)|Export everything to Calendar (.ics)
+Al abrirlo en iPhone, tus rutinas y hábitos con hora se añaden a Apple Calendar con notificaciones nativas, aunque Ritmo esté cerrada.|Opened on iPhone, your routines and habits with a time are added to Apple Calendar with native notifications, even when Ritmo is closed.
+Copiar para Recordatorios|Copy for Reminders
+Lista de hábitos con hora|List of habits with a time
+Copiar|Copy
+Copia de seguridad|Backup
+Exportar JSON|Export JSON
+Descarga una copia de tus datos|Download a copy of your data
+Exportar|Export
+Importar JSON|Import JSON
+Desde un archivo|From a file
+Importar|Import
+Importar pegado|Import pasted
+Datos|Data
+Borrar todos los datos|Delete all data
+No se puede deshacer|This can't be undone
+Borrar|Delete
+Confirmar borrado|Confirm deletion
+Tu horario de sueño|Your sleep schedule
+Ritmo programa tus rutinas de mañana y noche con estas horas.|Ritmo schedules your morning and evening routines using these times.
+¿A qué hora te despiertas?|What time do you wake up?
+¿A qué hora te duermes?|What time do you go to sleep?
+Ahora no|Not now
+Copia exportada.|Backup exported.
+No se pudo descargar: copia el texto y guárdalo en un archivo .json.|Couldn't download: copy the text and save it in a .json file.
+Notificaciones activadas.|Notifications enabled.
+Permiso no concedido. Puedes activarlo en los ajustes del sitio del navegador.|Permission not granted. You can enable it in the browser's site settings.
+No se pudo pedir el permiso.|Couldn't request permission.
+Este navegador no admite notificaciones.|This browser doesn't support notifications.
+Datos borrados.|Data deleted.
+Copia importada correctamente.|Backup imported successfully.
+El archivo no es una copia válida de Ritmo.|The file isn't a valid Ritmo backup.
+Lista copiada. Pégala en la app Recordatorios.|List copied. Paste it into the Reminders app.
+No se pudo copiar automáticamente: selecciona el texto de abajo y cópialo.|Couldn't copy automatically: select the text below and copy it.
+Ningún hábito tiene hora de recordatorio.|No habit has a reminder time.
+No hay rutinas ni hábitos con hora para exportar.|No routines or habits with a time to export.
+Es la hora de tu recordatorio.|It's time for your reminder.
+Empezó tu rutina|Your routine started
+Paso terminado|Step finished
+Rutina completada|Routine completed
+Salvia|Sage
+Cobalto|Cobalt
+Ámbar|Amber
+Lavanda|Lavender
+Esmeralda|Emerald
+Carmesí|Crimson
+Cielo|Sky
+Menta|Mint
+Arena|Sand
+Descubrir|Discover
+Ideas con respaldo para tus rutinas|Evidence-backed ideas for your routines
+Todo|All
+Favoritas|Favorites
+Ejercicio|Exercise
+Estudio|Study
+Productividad|Productivity
+Salud|Health
+Quiz del día|Daily quiz
+¡Correcto!|Correct!
+Casi.|Almost.
+Rutinas reales de élite|Real routines of elite performers
+Otras rutinas|Other routines
+Ver solo 3|Show only 3
+Ver todas (10)|See all (10)
+Rutinas populares|Popular routines
+Para empezar|Getting started
+Tareas populares|Popular tasks
+Basadas en entrevistas y protocolos públicos de cada persona. Las duraciones son orientativas.|Based on each person's public interviews and protocols. Durations are approximate.
+Añadir todo +|Add all +
+Nuevo hábito|New habit
+Aún no tienes favoritas. Toca el corazón en cualquier rutina.|You have no favorites yet. Tap the heart on any routine.
+Nada por aquí todavía.|Nothing here yet.
+Aún no tienes rutinas para añadirla como paso.|You don't have routines yet to add it as a step.
+Aún no tienes hábitos para añadir.|You have no habits to add.
+Sonido|Sound
+Iniciar|Start
+Favorita|Favorite
+Crear|Create
+Añadir|Add
+Mes anterior|Previous month
+Mes siguiente|Next month
+Quitar|Remove
+Subir|Move up
+Bajar|Move down
+Cambiar ícono|Change icon
+Arrastrar para reordenar|Drag to reorder
+Pantalla encendida|Screen on
+Color libre|Custom color
+Marcar|Mark
+Desmarcar|Unmark
+Marcar hoy|Mark today
+Desmarcar hoy|Unmark today
+Añadir este paso|Add this step
+Quitar día de descanso|Remove rest day
+Marcar día de descanso|Mark as rest day
+Minutos|Minutes
+Nombre|Name
+Paso|Step
+Ej. 10|E.g. 10
+Nota rápida opcional...|Optional quick note...
+Buscar: agua, gym, leer, dormir, café…|Search: water, gym, read, sleep, coffee…
+Pega o escribe cualquier emoji|Paste or type any emoji
+…o pega aquí el contenido de una copia|…or paste the contents of a backup here
+Personalizados|Custom
+Emojis|Emojis
+Sin resultados en Personalizados. Prueba en la pestaña Emojis.|No results in Custom. Try the Emojis tab.
+Sin resultados. Prueba otra palabra o escribe tu emoji abajo.|No results. Try another word or type your emoji below.
+Movilidad y estiramientos|Mobility and stretching
+Respiración y mente|Breathing and mind
+Mañana, noche y salud|Morning, night and health
+Entrenamiento y hábitos|Training and habits
+Mañana y noche|Morning and night
+Salud y ejercicio|Health and exercise
+Higiene y autocuidado|Hygiene and self-care
+Comida y agua|Food and water
+Trabajo y estudio|Work and study
+Hogar y orden|Home and tidiness
+Mente y relax|Mind and relax
+Ocio y creatividad|Leisure and creativity
+Mascotas, social y finanzas|Pets, social and finances
+Lograda|Unlocked
+Mañana, noche|Morning, night
+Widget iPhone (GitHub Gist)|iPhone widget (GitHub Gist)
+Sincronizar ahora|Sync now
+Sin configurar|Not configured
+Completa Gist ID y Token|Fill in Gist ID and Token
+Token inválido o sin permiso (gist)|Invalid token or missing gist permission
+Gist ID no encontrado|Gist ID not found
+Sin conexión o bloqueado por el navegador|Offline or blocked by the browser
+Listo para sincronizar|Ready to sync
+Solo se envía el resumen de hoy (no tu respaldo completo). El token se guarda aparte y no se exporta.|Only today's summary is sent (not your full backup). The token is stored separately and is never exported.`.split('\n').reduce((o,l)=>{const i=l.indexOf('|');if(i>0)o[l.slice(0,i)]=l.slice(i+1);return o},{});
+const TP=[[/(\d+) días? de racha/g,(m,n)=>n+(n==1?'-day streak':'-day streak')],
+[/(\d+) (?:días seguidos|día seguido)/g,(m,n)=>n+(n==1?' day in a row':' days in a row')],
+[/Récord: (\d+)\. Un día cuenta si completas una rutina o todos tus hábitos programados\./,'Best: $1. A day counts if you complete a routine or all your scheduled habits.'],
+[/Récord (\d+) · Toca para ver tu viaje/,'Best $1 · Tap to see your journey'],
+[/Próximo hito: (\d+) días · faltan (\d+)/,'Next milestone: $1 days · $2 to go'],
+[/\((\d+) de (\d+) · faltan (\d+)\)/,'($1 of $2 · $3 to go)'],
+[/^Faltan (\d+)$/,'$1 to go'],
+[/^(\d+) (?:días|día)$/,(m,n)=>n+(n==1?' day':' days')],
+[/(\d+) pasos\b/g,'$1 steps'],[/paso (\d+) de (\d+)/,'step $1 of $2'],
+[/Cumplimiento \((\d+) de (\d+)\)/,'Completion ($1 of $2)'],
+[/(\d+) de (\d+) (?:vez|veces)/,(m,a,b)=>a+' of '+b+(b==1?' time':' times')],
+[/(\d+)\/(\d+) este mes/,'$1/$2 this month'],[/(\d+)\/(\d+) completados/,'$1/$2 completed'],
+[/Día de descanso/g,'Rest day'],[/Sin actividad programada/,'Nothing scheduled'],
+[/^Tiempo real (.+) · planeado (.+)$/,'Actual time $1 · planned $2'],[/^Siguiente: /,'Next: '],
+[/^· (\d+) rutinas? y (\d+) hábitos?$/,(m,a,b)=>'· '+a+(a==1?' routine':' routines')+' and '+b+(b==1?' habit':' habits')],
+[/(\d+) eventos incluidos\. /,'$1 events included. '],
+[/Archivo \.ics generado\. Si no se descargó \(por ejemplo dentro del visor de Claude\), copia el texto y guárdalo como \.ics, o abre Ritmo en Chrome\/Edge o Safari\./,'ICS file generated. If it did not download (e.g. inside the Claude viewer), copy the text and save it as .ics, or open Ritmo in Chrome/Edge or Safari.'],
+[/^Estado: (.+)\. Recordatorios y fin de temporizador con la ventana minimizada\.$/,'Status: $1. Reminders and timer alerts while the window is minimized.'],
+[/^Viendo (.+?)( \(aún no puedes marcar ni iniciar\))?$/,(m,d,x)=>'Viewing '+d+(x?" (you can't mark or start yet)":'')],
+[/^Duración total: /,'Total duration: '],[/\(hora auto\)/,'(auto time)'],
+[/^Hábito: /,'Habit: '],[/^Sigue: /,'Next: '],[/ completada$/,' completed'],
+[/«(.*)» se añadió a tus rutinas\./,'«$1» was added to your routines.'],[/«(.*)» se añadió como hábito\./,'«$1» was added as a habit.'],[/«(.*)» se añadió a «(.*)»\./,'«$1» was added to «$2».'],
+[/Paso en «(.*)»/,'Step in «$1»'],[/¿Dónde la añado\?/,'Where should I add it?'],[/Basada en información pública; duraciones orientativas\./,'Based on public information; durations are approximate.'],
+[/^Favoritas \((\d+)\)$/,'Favorites ($1)'],[/Cambiar ícono$/,'Change icon'],[/^Todos los días/,'Every day'],[/^Conectado · Última sync: (.+)$/,'Connected · Last sync: $1'],[/^Error de GitHub \((\d+)\)$/,'GitHub error ($1)'],[/^Duración total:/,'Total duration:']];
+function tr(s){if(S.lang!='en'||typeof s!='string')return s;const k=s.trim();if(!k)return s;if(TX[k]!==undefined)return s.replace(k,()=>TX[k]);let o=s;for(const[p,r]of TP)o=o.replace(p,r);return o}
+function setDN(){DN.splice(0,7,...(S.lang=='en'?['S','M','T','W','T','F','S']:['D','L','M','X','J','V','S']));try{document.documentElement.lang=S.lang}catch(x){}}
+function trDOM(root){if(S.lang!='en'||!root||!document.createTreeWalker)return;const U=new Set([...S.routines.flatMap(r=>[r.name,...r.steps.map(x=>x.name)]),...S.habits.map(h=>h.name),...S.checkins.map(c=>c.routineName)]),w=document.createTreeWalker(root,4),L=[];let n;while(n=w.nextNode())L.push(n);
+L.forEach(n=>{const p=n.parentNode;if(!p||p.tagName=='TEXTAREA')return;const k=n.nodeValue.trim();if(U.has(k)&&!(p.closest&&p.closest('nav,.sh,h2,.cat,.seg,.pill,.pi,.b,.tg,.top>div>h1')))return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+root.querySelectorAll('[title],[placeholder]').forEach(el=>['title','placeholder'].forEach(a=>{const v=el.getAttribute(a);if(v){const x=tr(v);if(x!==v)el.setAttribute(a,x)}}))}
 const MO=[['m','sunrise','Mañana'],['d','sun','Día'],['n','moon','Noche'],['s','timer','Sin horario']],MS=[1,2,4,8,15,22,29,51,81,121,200],BI=['drop','sprout','sprout','leaf','leaf','tree','tree','tree','flower','flower','award'],ALL=[0,1,2,3,4,5,6];
 const rdays=r=>r.days||ALL,tf=t=>new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),dsum=r=>r.steps.reduce((a,s)=>a+s.min,0),dayOf=k=>new Date(k+'T00:00'),ht=s=>{const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min'};
 function cdays(){const ks=new Set([...S.runs.map(r=>r.date),...Object.keys(S.saved),...Object.values(S.checks).flatMap(o=>Object.keys(o))]),out=new Set();ks.forEach(k=>{if(S.saved[k]||S.runs.some(r=>r.date==k))return out.add(k);const h=S.habits.filter(x=>x.days.includes(dayOf(k).getDay()));if(h.length&&h.every(x=>done(x,k)))out.add(k)});return out}
@@ -372,22 +658,22 @@ function addm(t,m){const[h,i]=t.split(':').map(Number),v=(h*60+i+m)%1440;return 
 function totTxt(){const m=ed.steps.reduce((a,x)=>a+(+x.min||0),0),t=eff(ed);return'Duración total: '+ht(m*60)+(t?' · '+tf(t)+' → '+tf(addm(t,m))+(ed.time?'':' (hora auto)'):'')}
 const restUI=()=>{const r=S.restDays[sel];return`<div class="row" style="margin:2px 0 8px;gap:10px"><button class="b sm" style="margin:0" data-a="rest">${I('moon',14)} ${r?'Quitar descanso':'Día de descanso'}</button></div>`+(r?`<p class="mu" style="margin:0 0 8px">${I('moon',13)} Día de descanso · Tus rachas están protegidas</p>`:'')};
 function dstat(d){const k=dk(d),w=d.getDay(),hs=S.habits.filter(h=>h.days.includes(w)),rs=S.routines.filter(r=>rdays(r).includes(w));return{tot:hs.length+rs.length,dn:hs.filter(h=>done(h,k)).length+rs.filter(r=>S.runs.some(q=>q.date==k&&(q.rid?q.rid==r.id:q.name==r.name))).length}}
-function hmInfo(k){const d=dayOf(k),st=dstat(d),r=S.restDays[k],p=[d.toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.','')];if(r)p.push('Día de descanso');if(st.tot)p.push(st.dn+'/'+st.tot+' completados ('+Math.round(100*st.dn/st.tot)+'%)');else if(!r)p.push('Sin actividad programada');return p.join(' · ')}
+function hmInfo(k){const d=dayOf(k),st=dstat(d),r=S.restDays[k],p=[d.toLocaleDateString(LC(),{day:'numeric',month:'short'}).replace('.','')];if(r)p.push('Día de descanso');if(st.tot)p.push(st.dn+'/'+st.tot+' completados ('+Math.round(100*st.dn/st.tot)+'%)');else if(!r)p.push('Sin actividad programada');return p.join(' · ')}
 function heat(){const W=17,t=dk(),mon=ad(-((new Date().getDay()+6)%7)-(W-1)*7);let h='';for(let i=0;i<W*7;i++){const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),k=dk(d),st=dstat(d);let l=0;if(st.tot&&st.dn){const p=Math.round(100*st.dn/st.tot);l=p>=100?4:p>=67?3:p>=34?2:1}h+=`<button class="hc l${l}${S.restDays[k]&&!l?' rs':''}${k>t?' fu':''}${k==(hsel||t)?' sel':''}" data-a="hd" data-i="${k}" title="${k}"></button>`}
-const MN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],ms=[...Array(W)].map((_,w)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7*w).getMonth()),ml=ms.map((m,w)=>(w==0?ms[1]==m:m!=ms[w-1])?`<span>${MN[m]}</span>`:'<span></span>').join('');
+const MN=S.lang=='en'?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],ms=[...Array(W)].map((_,w)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7*w).getMonth()),ml=ms.map((m,w)=>(w==0?ms[1]==m:m!=ms[w-1])?`<span>${MN[m]}</span>`:'<span></span>').join('');
 return`<div class="c"><b>Consistencia</b><p class="mu">Últimas 17 semanas · lunes a domingo</p><div class="hmw"><div class="hml">${ml}</div><div class="hm">${h}</div></div><p class="hmi">${hmInfo(hsel||t)}</p><div class="row lg"><span class="mu">Menos</span><i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i><span class="mu">Más</span><i class="hc rs" style="margin-left:10px"></i><span class="mu">Descanso</span></div></div>`}
 function enCard(){const L=S.checkins;if(!L.length)return`<p class="mu" style="margin:0 0 12px">${I('bolt',13)} Aquí verás cómo terminas de energía después de cada rutina.</p>`;
 const g={};L.forEach(c=>{const o=g[c.routineName]=g[c.routineName]||{n:0,a:0};o.n++;if(c.energy=='alta')o.a++});
 const top=Object.entries(g).filter(([k,v])=>v.a).sort((a,b)=>b[1].a/b[1].n-a[1].a/a[1].n||b[1].a-a[1].a).slice(0,3),EI={baja:['bat1','Baja'],normal:['bat2','Normal'],alta:['bolt','Alta']};
-return`<div class="c"><b>Energía tras tus rutinas</b>${top.length?`<p class="cat">Te dejan con energía alta</p>${top.map(([k,v])=>`<div class="row" style="padding:4px 0"><span class="g">${e(k)}</span><span class="mu">${v.a} de ${v.n} ${v.n==1?'vez':'veces'}</span></div>`).join('')}`:''}<p class="cat">Últimos check-ins</p>${L.slice(-5).reverse().map(c=>{const[i,l]=EI[c.energy]||EI.normal;return`<div class="row" style="padding:5px 0;gap:10px;align-items:flex-start"><span style="color:var(--ac)">${I(i,18)}</span><div class="g"><b style="font-weight:500">${e(c.routineName)} · ${l}</b><p class="mu">${new Date(c.date+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.','')}${c.note?' · '+e(c.note):''}</p></div></div>`}).join('')}</div>`}
+return`<div class="c"><b>Energía tras tus rutinas</b>${top.length?`<p class="cat">Te dejan con energía alta</p>${top.map(([k,v])=>`<div class="row" style="padding:4px 0"><span class="g">${e(k)}</span><span class="mu">${v.a} de ${v.n} ${v.n==1?'vez':'veces'}</span></div>`).join('')}`:''}<p class="cat">Últimos check-ins</p>${L.slice(-5).reverse().map(c=>{const[i,l]=EI[c.energy]||EI.normal;return`<div class="row" style="padding:5px 0;gap:10px;align-items:flex-start"><span style="color:var(--ac)">${I(i,18)}</span><div class="g"><b style="font-weight:500">${e(c.routineName)} · ${l}</b><p class="mu">${new Date(c.date+'T00:00').toLocaleDateString(LC(),{day:'numeric',month:'short'}).replace('.','')}${c.note?' · '+e(c.note):''}</p></div></div>`}).join('')}</div>`}
 const emptyMini=()=>`<div class="esm"><div class="esi">${I('chk',20)}</div><div class="g"><b>Aún no tienes hábitos</b></div><button class="b p" data-a="newh">Crear hábito</button></div>`;
 const empty=k=>{const h=k=='h';return`<div class="es"><div class="esi">${I(h?'chk':'timer',34)}</div><b>${h?'Crea tu primer hábito':'Crea tu primera rutina'}</b><p class="mu">${h?'Construye constancia un día a la vez':'Organiza tus mañanas o noches paso a paso'}</p><div class="row" style="justify-content:center;gap:10px"><button class="b p" data-a="${h?'newh':'newr'}">${h?'Crear hábito':'Crear rutina'}</button>${h?'':'<button class="b" data-a="go" data-i="disc">Explorar en Descubrir</button>'}</div></div>`};
 const stRow=(rs,hs)=>{const r=S.restDays[sel],t=sumTxt(rs,hs);return`<div class="strow"><div class="g mu">${r?`${I('moon',13)} Día de descanso · Tus rachas están protegidas`:t}</div><button class="pill${r?' on':''}" data-a="rest" title="${r?'Quitar día de descanso':'Marcar día de descanso'}">${I('moon',14)} Descanso</button></div>`};
 function today(){const k=dk(),sd=dayOf(sel),g=gstat(),w=new Date().getDay(),dw=sd.getDay(),rs=S.routines.filter(r=>rdays(r).includes(dw)),hs=S.habits.filter(x=>x.days.includes(dw)),fut=sel>k,h=new Date().getHours();
-return head(h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches',new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}))+
+return head(h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches',new Date().toLocaleDateString(LC(),{weekday:'long',day:'numeric',month:'long'}))+
 slcard()+`<button class="c row sk" style="width:100%;text-align:left" data-a="go" data-i="journey"><span class="fl">${I('flame',26)}</span><div class="g"><b>${g.cur} ${g.cur==1?'día':'días'} de racha</b><p class="mu">Récord ${g.best} · Toca para ver tu viaje</p></div><b class="sv">${I('drop',15)} ${S.savers}</b></button>
 <div class="wk">${ALL.map(j=>{const d=ad(j-w),kk=dk(d);return`<button class="wd ${kk==sel?'on':''} ${kk==k?'td':''}" data-a="pick" data-i="${kk}">${DN[j]}<b>${d.getDate()}</b></button>`}).join('')}</div>`+
-stRow(rs,hs)+(sel==k?'':`<p class="mu">Viendo ${sd.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}${fut?' (aún no puedes marcar ni iniciar)':''}</p>`)+
+stRow(rs,hs)+(sel==k?'':`<p class="mu">Viendo ${sd.toLocaleDateString(LC(),{weekday:'long',day:'numeric',month:'long'})}${fut?' (aún no puedes marcar ni iniciar)':''}</p>`)+
 `<h2>Rutinas</h2>`+(rs.length?MO.map(([m,ic,l])=>{const L=rs.filter(r=>(r.moment||'s')==m).sort((a,b)=>(eff(a)||'99').localeCompare(eff(b)||'99'));if(!L.length)return'';const o=!col[m];return`<div><button class="sh" data-a="sec" data-i="${m}">${I(o?'cd':'cr',14)} ${I(ic,15)} ${l} <span class="mu">(${L.length})</span></button>${o?L.map(r=>rcard(r,sel==k)).join(''):''}</div>`}).join(''):S.routines.length?`<div class="c"><p class="mu">Sin rutinas este día.</p></div>`:empty())+
 `<h2>Hábitos ${hs.length?`<span class="mu">(${hs.filter(x=>done(x,sel)).length} de ${hs.length})</span>`:''}</h2>`+(hs.length?hs.map(x=>`<div class="sw" data-sid="${x.id}"><div class="swb">${I('check',24)}</div><div class="c row swc" data-a="edh" data-i="${x.id}">${ib(x)}<div class="g"><b>${e(x.name)}</b><p class="mu">${I('flame',13)} ${streaks(x)[0]} días seguidos${x.time?' · '+I('timer',13)+' '+tf(x.time):''}${x.dur?' · '+I('timer',13)+' '+x.dur+' min':''}</p></div><button class="ck ${done(x,sel)?'on':''}" style="--c:${x.color}" data-a="tog" data-i="${x.id}" ${fut?'disabled':''} title="${done(x,sel)?'Desmarcar':'Marcar'}">${done(x,sel)?I('check',19):''}</button></div></div>`).join(''):S.habits.length?`<div class="c"><p class="mu">Sin hábitos este día.</p></div>`:emptyMini())}
 function journey(){const g=gstat(),nx=MS.find(m=>m>g.cur),c=g.c,can=S.savers>0&&!c.has(dk(ad(-1)))&&!S.restDays[dk(ad(-1))]&&c.has(dk(ad(-2))),u=MS.filter(m=>g.best>=m).length;
@@ -397,7 +683,7 @@ return`<div class="top"><button class="b" data-a="go" data-i="today">${I('back',
 <h2>Insignias <span class="mu">(${u} de ${MS.length} · faltan ${MS.length-u})</span></h2><div class="kp bd">${MS.map((m,i)=>`<div class="c" style="text-align:center;opacity:${g.best>=m?1:.4}"><div style="font-size:30px">${g.best>=m?I(BI[i],30):I('lock',26)}</div><b>${m} ${m==1?'día':'días'}</b><p class="mu">${g.best>=m?'Lograda':'Faltan '+(m-g.best)}</p></div>`).join('')}</div>`}
 function routines(){if(ed&&ed.t=='r')return editor();return head('Rutinas','Pasos con cuenta regresiva')+(S.routines.length?S.routines.map(r=>rcard(r,1,1)).join(''):empty())}
 const tabs=()=>`<div class="seg" data-sg="habs" style="--n:2;--i:${hv=='cards'?0:1};margin-bottom:14px"><button class="${hv=='cards'?'on':''}" data-a="tab" data-i="cards">Tarjetas</button><button class="${hv=='log'?'on':''}" data-a="tab" data-i="log">Libreta</button></div>`;
-function logbook(){const n=new Date(),b=new Date(n.getFullYear(),n.getMonth()+lmo,1),Y=b.getFullYear(),M=b.getMonth(),N=new Date(Y,M+1,0).getDate(),t=dk(),mn=b.toLocaleDateString('es',{month:'long'}),days=[...Array(N)].map((_,i)=>new Date(Y,M,i+1));
+function logbook(){const n=new Date(),b=new Date(n.getFullYear(),n.getMonth()+lmo,1),Y=b.getFullYear(),M=b.getMonth(),N=new Date(Y,M+1,0).getDate(),t=dk(),mn=b.toLocaleDateString(LC(),{month:'long'}),days=[...Array(N)].map((_,i)=>new Date(Y,M,i+1));
 return`<div class="row" style="justify-content:space-between;margin:6px 0 10px"><button class="b" data-a="lm" data-i="-1" title="Mes anterior">${I('cl',18)}</button><b>${mn[0].toUpperCase()+mn.slice(1)} ${Y}</b><button class="b" data-a="lm" data-i="1" title="Mes siguiente">${I('cr',18)}</button></div>`+(S.habits.length?`<div class="lb"><table><thead><tr><th class="nm"></th>${days.map(d=>`<th class="${dk(d)==t?'td':''}${S.restDays[dk(d)]?' rd':''}">${DN[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${S.habits.map(h=>{let sc=0,dn=0;const c=days.map(d=>{const kk=dk(d),on=h.days.includes(d.getDay()),dd=done(h,kk);if(on)sc++;if(dd)dn++;return`<td class="${kk==t?'td':''}${S.restDays[kk]?' rd':''}"><button class="lc ${on?'':'off'} ${dd?'f':''} ${S.restDays[kk]&&!dd?'rest':''}" style="--c:${h.color}" data-a="lt" data-i="${h.id}|${kk}" ${kk>t?'disabled':''} title="${kk}">${dd?I('x',18):S.restDays[kk]?'–':on?'':'·'}</button></td>`}).join('');
 return`<tr><td class="nm"><span>${ri(h.icon,16)} ${e(h.name)}</span><span class="mu">${dn}/${sc} este mes</span></td>${c}</tr>`}).join('')}</tbody></table></div>`:empty('h'))}
 function habits(){if(ed&&ed.t=='h')return editor();const k=dk();return head('Hábitos','Rachas y cumplimiento')+tabs()+(hv=='log'?logbook():'')+(hv=='log'?[]:S.habits).map(h=>{const[c,b]=streaks(h);const dots=[...Array(14)].map((_,j)=>{const d=ad(j-13),sc=h.days.includes(d.getDay());return`<i class="${!sc?'x':done(h,dk(d))?'f':''}" title="${dk(d)}"></i>`}).join('');
@@ -419,21 +705,22 @@ return head('Progreso',range==7?'Últimos 7 días':'Últimos 30 días')+heat()+e
 const swt=(on,a)=>`<button class="swt${on?' on':''}" role="switch" aria-checked="${!!on}" data-a="${a}"><i></i></button>`;
 function settings(){const np=window.Notification?Notification.permission:'no disponible',T=TH[(S.set.accent||0)%TH.length][0],rw=(l,sub,c)=>`<div class="rw"><div class="g">${l}${sub?`<p class="mu">${sub}</p>`:''}</div>${c}</div>`;
 return head('Ajustes')+
-`<p class="cat">Apariencia</p><div class="c grp">${rw('Tema','',`<button class="b" data-a="theme">${I(S.set.theme=='dark'?'sun':'moon',16)} ${S.set.theme=='dark'?'Claro':'Oscuro'}</button>`)}${rw('Color de acento','Ahora: <span style="color:var(--ac);font-weight:600">'+T+'</span>','<button class="b" data-a="acn">Probar otro</button>')}${rw('Cambiar color al abrir','Uno distinto cada vez que abres la app',swt(S.set.rotate,'acr'))}</div>`+
+`<p class="cat">Apariencia</p><div class="c grp">${rw('Idioma / Language','',`<div class="seg" data-sg="lang" style="--n:2;--i:${S.lang=='en'?1:0};width:112px"><button class="${S.lang!='en'?'on':''}" data-a="lang" data-i="es">ES</button><button class="${S.lang=='en'?'on':''}" data-a="lang" data-i="en">EN</button></div>`)}${rw('Tema','',`<button class="b" data-a="theme">${I(S.set.theme=='dark'?'sun':'moon',16)} ${S.set.theme=='dark'?'Claro':'Oscuro'}</button>`)}${rw('Color de acento','Ahora: <span style="color:var(--ac);font-weight:600">'+T+'</span>','<button class="b" data-a="acn">Probar otro</button>')}${rw('Cambiar color al abrir','Uno distinto cada vez que abres la app',swt(S.set.rotate,'acr'))}</div>`+
 `<p class="cat">Sueño y rutinas automáticas</p><div class="c grp"><div class="rw"><div class="tg2"><label>Me despierto<input type="time" data-sl="wake" value="${e(S.sleep.wake)}"></label><label>Me duermo<input type="time" data-sl="bed" value="${e(S.sleep.bed)}"></label></div></div>${rw('Iniciar rutinas automáticamente','Solo funciona con la app abierta',swt(S.sleep.auto,'auto'))}</div>`+
 `<p class="cat">Avisos</p><div class="c grp">${rw('Notificaciones','Estado: '+np+'. Recordatorios y fin de temporizador con la ventana minimizada.','<button class="b" data-a="notif">Activar</button>')}</div>`+
+`<p class="cat">Widget iPhone (GitHub Gist)</p><div class="c grp"><div class="rw" style="display:block"><input data-g="id" placeholder="Gist ID" autocomplete="off" autocapitalize="off" spellcheck="false" value="${e(gcfg.id||'')}"><input data-g="token" type="password" placeholder="GitHub Token" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:8px" value="${e(gcfg.token||'')}"><p class="mu" style="margin-top:8px">Solo se envía el resumen de hoy (no tu respaldo completo). El token se guarda aparte y no se exporta.</p></div><div class="rw" style="display:block"><button class="b p" data-a="gsync" style="width:100%;justify-content:center">Sincronizar ahora</button><p class="mu" id="gst" style="margin-top:8px">${e(gStat())}</p></div></div>`+
 `<p class="cat">Calendario y Recordatorios</p><div class="c grp">${rw('Exportar todo al Calendario (.ics)','Al abrirlo en iPhone, tus rutinas y hábitos con hora se añaden a Apple Calendar con notificaciones nativas, aunque Ritmo esté cerrada.',`<button class="b p" data-a="icsall" title="Exportar">${I('calplus',16)}</button>`)}${rw('Copiar para Recordatorios','Lista de hábitos con hora','<button class="b" data-a="cprem">Copiar</button>')}</div>`+
 `<p class="cat">Copia de seguridad</p><div class="c grp">${rw('Exportar JSON','Descarga una copia de tus datos','<button class="b" data-a="exp">Exportar</button>')}${rw('Importar JSON','Desde un archivo',`<button class="b" data-a="imp">Importar</button><input id="fi" type="file" accept=".json,application/json" hidden>`)}<div class="rw" style="display:block"><textarea id="ij" placeholder="…o pega aquí el contenido de una copia"></textarea><button class="b" data-a="doimp" style="margin-top:8px">Importar pegado</button></div></div>`+
 `<p class="cat">Datos</p><div class="c grp">${rw('Borrar todos los datos','No se puede deshacer',`<button class="b dn" data-a="reset">${cf=='r'?'Confirmar borrado':'Borrar'}</button>`)}</div>`}
 function render(){document.documentElement.dataset.theme=S.set.theme;applyAc();sel=sel||dk();const nv=document.getElementById('nav');
-if(run){nv.style.display='none';m.innerHTML=runner();return}nv.style.display='';
+if(run){nv.style.display='none';m.innerHTML=runner();trDOM(m);return}nv.style.display='';
 nv.innerHTML=[['today','home','Hoy'],['routines','timer','Rutinas'],['habits','chk','Hábitos'],['prog','chart','Progreso'],['set','sl','Ajustes']].map(([v,i,t])=>`<button data-a="go" data-i="${v}" class="${view==v?'on':''}"><b>${I(i,23)}</b>${t}</button>`).join('');
-const oh=document.querySelector('.hmw'),hs0=oh?oh.scrollLeft:null,ol=document.querySelector('.lb'),sl=ol&&!lbc?ol.scrollLeft:null;lbc=0;m.innerHTML=(ed&&view=='today'?editor:{today,routines,habits,prog,set:settings,journey,disc}[view])()+(!ed&&['today','routines','habits'].includes(view)?`${fab?'<div class="fbd" data-a="fabt"></div>':''}<div class="fab">${fab?'<div class="fm"><button class="b" data-a="newr">'+I('timer',16)+' Nueva rutina</button><button class="b" data-a="newh">'+I('flame',16)+' Nuevo hábito</button></div>':''}<button class="fb" data-a="fabt" title="Crear">${I(fab?'x':'plus',26)}</button></div>`:'')+pmodal()+sheetHtml();const lb=document.querySelector('.lb');if(lb){if(sl!=null)lb.scrollLeft=sl;else{const w=lb.querySelector('th.td');if(w)lb.scrollLeft=Math.max(0,w.offsetLeft-lb.clientWidth/2)}}if(popId){document.querySelectorAll('[data-i="'+popId+'"]').forEach(x=>{if(x.classList.contains('on')||x.classList.contains('f'))x.classList.add('pop')});popId=null}const hw=document.querySelector('.hmw');if(hw)hw.scrollLeft=hs0!=null?hs0:hw.scrollWidth;document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.sg,n=+el.style.getPropertyValue('--i'),p=segI[k];if(p!=null&&p!==n){el.style.setProperty('--i',p);void el.offsetWidth;requestAnimationFrame(()=>el.style.setProperty('--i',n))}segI[k]=n});chkCel()}
+const oh=document.querySelector('.hmw'),hs0=oh?oh.scrollLeft:null,ol=document.querySelector('.lb'),sl=ol&&!lbc?ol.scrollLeft:null;lbc=0;m.innerHTML=(ed&&view=='today'?editor:{today,routines,habits,prog,set:settings,journey,disc}[view])()+(!ed&&['today','routines','habits'].includes(view)?`${fab?'<div class="fbd" data-a="fabt"></div>':''}<div class="fab">${fab?'<div class="fm"><button class="b" data-a="newr">'+I('timer',16)+' Nueva rutina</button><button class="b" data-a="newh">'+I('flame',16)+' Nuevo hábito</button></div>':''}<button class="fb" data-a="fabt" title="Crear">${I(fab?'x':'plus',26)}</button></div>`:'')+pmodal()+sheetHtml();const lb=document.querySelector('.lb');if(lb){if(sl!=null)lb.scrollLeft=sl;else{const w=lb.querySelector('th.td');if(w)lb.scrollLeft=Math.max(0,w.offsetLeft-lb.clientWidth/2)}}if(popId){document.querySelectorAll('[data-i="'+popId+'"]').forEach(x=>{if(x.classList.contains('on')||x.classList.contains('f'))x.classList.add('pop')});popId=null}const hw=document.querySelector('.hmw');if(hw)hw.scrollLeft=hs0!=null?hs0:hw.scrollWidth;document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.sg,n=+el.style.getPropertyValue('--i'),p=segI[k];if(p!=null&&p!==n){el.style.setProperty('--i',p);void el.offsetWidth;requestAnimationFrame(()=>el.style.setProperty('--i',n))}segI[k]=n});trDOM(m);trDOM(document.getElementById('nav'));chkCel()}
 const m=document.getElementById('m');
 const ic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#14161a"/><circle cx="48" cy="48" r="26" fill="none" stroke="#8fb9a8" stroke-width="9"/></svg>');
 const mf={name:'Ritmo',short_name:'Ritmo',display:'standalone',start_url:location.href.split('#')[0],background_color:'#14161a',theme_color:'#14161a',icons:[{src:ic,sizes:'any',type:'image/svg+xml'}]};
 [['manifest','data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf))],['icon',ic]].forEach(([r,h])=>{const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)});
-if(S.set.rotate)nextAc();render();
+setDN();if(S.set.rotate)nextAc();render();gSched();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S.set.rotate&&!(run&&!run.done)){nextAc();applyAc();render()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&run&&!run.done&&!run.paused)wlOn()});
 let sw=null,dg=null;
@@ -446,4 +733,5 @@ document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.targe
 document.addEventListener('pointermove',ev=>{if(dg)dg.row.style.transform='translateY('+(ev.clientY-dg.y)+'px)'});
 function dgEnd(ev,ok){if(!dg)return;const d=dg;dg=null;d.row.classList.remove('drg');d.row.style.transform='';if(!ok)return;const ys=d.rows.map(r=>r.getBoundingClientRect());let to=ys.findIndex(b=>ev.clientY>=b.top&&ev.clientY<=b.bottom);if(to<0)to=ev.clientY<ys[0].top?0:ys.length-1;if(to!=d.i){const[m]=ed.steps.splice(d.i,1);ed.steps.splice(to,0,m);render()}}
 document.addEventListener('pointerup',ev=>dgEnd(ev,true));document.addEventListener('pointercancel',ev=>dgEnd(ev,false));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')gSched()});
 </script></body></html>
