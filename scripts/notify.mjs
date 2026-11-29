@@ -10,7 +10,7 @@ const NIGHT_MIN = 30;
 const NUDGE_MIN = 30;     // Empujón +30 min
 
 const cleanKey = (k) => k.replace(/[\s"']/g, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-webpush.setVapidDetails(APP_URL, cleanKey(VAPID_PUBLIC_KEY), cleanKey(VAPID_PRIVATE_KEY));
+webpush.setVapidDetails('mailto:ritmo@alriveg.github.io', cleanKey(VAPID_PUBLIC_KEY), cleanKey(VAPID_PRIVATE_KEY));
 
 async function fetchGist() {
   const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
