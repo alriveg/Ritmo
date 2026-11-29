@@ -1,4 +1,6 @@
-import webpush from 'web-push';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const webpush = require('web-push');
 
 const { GIST_ID, GIST_TOKEN, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, TEST_MODE } = process.env;
 const APP_URL = 'https://alriveg.github.io/ritmo/'; // Cambia si tu URL es distinta
