@@ -89,11 +89,14 @@ const isEn = data.lang === 'en';
 
 // Modo prueba manual
 if (TEST_MODE === 'true') {
+  const firstRoutine = (data.items || []).find(i => i.type === 'routine') || (data.items || [])[0];
+  const testUrl = firstRoutine ? `./?routine=${encodeURIComponent(firstRoutine.name)}` : './';
   await send(
     sub,
     isEn ? 'Ritmo is ready 🔔' : 'Ritmo está listo 🔔',
     isEn ? 'Tap here to open your routines.' : 'Toca aquí para abrir tus rutinas.',
-    'ritmo-test'
+    'ritmo-test',
+    testUrl
   );
   process.exit(0);
 }
