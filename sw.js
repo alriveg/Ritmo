@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Ritmo', {
       body: data.body || '',
-      icon: data.icon || './icon-192.png',
-      badge: data.badge || './icon-192.png',
+      icon: data.icon || undefined,
+      badge: data.badge || undefined,
       tag: data.tag || 'ritmo-notif',
       renotify: true,
       data: { url: data.url || './' }
