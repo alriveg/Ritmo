@@ -163,9 +163,11 @@ if (!isRest) {
     const startMins = parseHHMM(item.time);
     if (startMins === null) continue;
 
+   const routineUrl = `./?routine=${encodeURIComponent(item.name)}`;
+
     const startKey = `start-${i}`;
     if (nowMins >= startMins && nowMins < startMins + 25 && !alreadySent(startKey)) {
-      await send(sub, item.name, isEn ? "Let's start now!" : '¡Empecemos ahora!', `ritmo-${startKey}`);
+      await send(sub, item.name, isEn ? "Let's start now!" : '¡Empecemos ahora!', `ritmo-${startKey}`, routineUrl);
       markSent(startKey);
       changed = true;
     }
@@ -177,7 +179,8 @@ if (!isRest) {
         sub,
         isEn ? 'Thought it was too late?' : '¿Pensaste que era muy tarde?',
         isEn ? `Once you begin ${item.name}, everything will change 💪` : `En cuanto empieces ${item.name}, todo cambia 💪`,
-        `ritmo-${nudgeKey}`
+        `ritmo-${nudgeKey}`,
+        routineUrl
       );
       markSent(nudgeKey);
       changed = true;
